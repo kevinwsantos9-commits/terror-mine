@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "pavor",
+  "version": "${version}",
+  "name": "Pavor - Mod de Terror",
+  "description": "Sons assustadores, escuridão repentina e um Observador que te persegue quando você desvia o olhar.",
+  "authors": ["Você"],
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.pavor.PavorMod"],
+    "client": ["com.pavor.PavorClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}
