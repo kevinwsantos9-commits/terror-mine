@@ -1,25 +1,72 @@
 name: build
-on: [push, pull_request, workflow_dispatch]
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write   # necessário para criar a Release
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Instalar Java 17
+        uses: actions/setup-java@v4
         with:
           java-version: 17
           distribution: temurin
-      - uses: gradle/actions/setup-gradle@v3
-      - run: chmod +x gradlew
-      - run: ./gradlew build
-      - uses: actions/upload-artifact@v4
+
+      - name: Configurar Gradle (com cache)
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Permissão do gradlew
+        run: chmod +x gradlew
+
+      - name: Compilar mod
+        run: ./gradlew build --no-daemon --stacktrace
+
+      - name: Empacotar shader
+        run: |
+          cd shader/PavorShader
+          zip -r ../../PavorShader.zip shaders
+
+      - name: Salvar mod (.jar)
+        uses: actions/upload-artifact@v4
         with:
           name: pavor-mod
-          path: build/libs/*.jar
-      - name: Empacotar shader
-        run: cd shader/PavorShader && zip -r ../../PavorShader.zip shaders
-      - uses: actions/upload-artifact@v4
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Salvar shader (.zip)
+        uses: actions/upload-artifact@v4
         with:
           name: PavorShader
           path: PavorShader.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publicar Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            build/libs/*.jar
+            PavorShader.zip
